@@ -163,6 +163,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 3px}
           <option value="text">Text tippen</option>
           <option value="nav">3D-Navigation (Touch-Fläche wie eine Space Mouse)</option>
           <option value="strip">Streifen: Scrollen / Zeitleiste / Zoom</option>
+          <option value="lever">Hebel: Fahrhebel und Bremsen (Zugsimulator)</option>
           <option value="host">Nachricht an PC-Programm (für später)</option>
         </select>
         <div id="aMedia" class="hidden"><label for="tMedia">Taste</label><select id="tMedia"></select></div>
@@ -188,6 +189,12 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 3px}
           <label for="tStrip">Streifen</label>
           <select id="tStrip"><option value="scroll">Scrollen (senkrecht)</option><option value="hscroll">Waagerecht scrollen</option><option value="timeline">Zeitleiste (Bild für Bild)</option><option value="zoom">Zoom (Strg + Mausrad)</option></select>
           <p class="hint">Die Kachel öffnet auf dem JPDeck eine Touch-Fläche, auf der nur eine Richtung zählt, wie ein großes Scrollrad. „Zeitleiste“ sendet die Pfeiltasten links/rechts, mit zwei Fingern mit Shift (große Schritte). Der erste Kontakt ist der Nullpunkt, die Fläche geht also blind.</p>
+        </div>
+        <div id="aLever" class="hidden">
+          <label for="tLeverPreset">Vorlage</label>
+          <select id="tLeverPreset"><option value="derail">Derail Valley (Gas T/G, Zugbremse U/J, Lokbremse I/K, Dyn. Bremse O/L)</option><option value="custom">Eigene Hebel</option></select>
+          <div id="leverRows" class="hidden"></div>
+          <p class="hint">Die Kachel öffnet bis zu vier große Schieberegler. Das Spiel kennt die Hebel nur als Tasten (je Druck eine Stufe); das JPDeck merkt sich die Stellung und schickt beim Schieben so viele Tastendrücke, bis das Spiel zum Regler passt. „Stufen“ = Tastendrücke von 0 auf 100 %. Ganz unten oder oben gibt es ein paar Drücke mehr, damit der Hebel im Spiel sicher am Anschlag steht. Vor der Fahrt einmal „Alle auf 0“ tippen.</p>
         </div>
         <div id="aHost" class="hidden"><label for="tHost">Nachricht</label><input id="tHost" maxlength="95"><p class="hint">Wird als „ACTION …“ über den COM-Port gesendet.</p></div>
         <label for="tLive">Live-Wert vom PC (optional)</label>
@@ -224,7 +231,7 @@ const PRESETS = [
   ["Kopieren|#2980b9|keys|ctrl+c|📋","Kopieren (Strg+C)"],["Einfügen|#2980b9|keys|ctrl+v|📌","Einfügen (Strg+V)"],["Rückgängig|#8e44ad|keys|ctrl+z|↩️","Rückgängig (Strg+Z)"],
   ["Speichern|#27ae60|keys|ctrl+s|💾","Speichern (Strg+S)"],["Mikrofon|#8e44ad|keys|ctrl+shift+m|🎤","Mikrofon (Strg+Shift+M)"],
   ["3D|#16a085|nav|fusion|🧊","3D-Navigation (Touch-Fläche)"],
-  ["Scrollen|#2980b9|strip|scroll|↕️","Scroll-Streifen"],["Zeitleiste|#8e44ad|strip|timeline|🎞️","Zeitleisten-Streifen (Bild für Bild)"],
+  ["Scrollen|#2980b9|strip|scroll|↕️","Scroll-Streifen"],["Lok|#27ae60|lever|derail|🚂","Hebel: Derail Valley"],["Zeitleiste|#8e44ad|strip|timeline|🎞️","Zeitleisten-Streifen (Bild für Bild)"],
   ["Ton|#27ae60|media|mute||vol","Stumm mit Lautstärke-Anzeige (Live)"],["Mikro|#8e44ad|keys|ctrl+shift+m||mic","Mikrofon-Taste mit Anzeige (Live)"],["CPU|#34495e|none|||cpu","CPU-Last (Live, ohne Aktion)"],["RAM|#34495e|none|||ram","Arbeitsspeicher (Live, ohne Aktion)"],
   ["Screenshot|#d35400|keys|win+shift+s|📷","Bildschirmausschnitt (Win+Shift+S)"],["Desktop|#34495e|keys|win+d|🖥️","Desktop anzeigen (Win+D)"],
   ["Task-\nmanager|#7f8c8d|keys|ctrl+shift+esc","Task-Manager"],
@@ -565,16 +572,18 @@ function renderTile(){
   if(t.type==="host") $("tHost").value=t.spec;
   if(t.type==="nav") $("tNav").value=t.spec||"fusion";
   if(t.type==="strip") $("tStrip").value=t.spec||"scroll";
+  if(t.type==="lever") renderLever(t.spec||"derail");
   $("tLive").value=t.live||"";
   if(t.type==="keys") parseKeys(t.spec);
 }
-function showAction(type){ ["media","keys","run","text","nav","strip","host"].forEach(a=>$("a"+a[0].toUpperCase()+a.slice(1)).classList.toggle("hidden", a!==type)); }
+function showAction(type){ ["media","keys","run","text","nav","strip","lever","host"].forEach(a=>$("a"+a[0].toUpperCase()+a.slice(1)).classList.toggle("hidden", a!==type)); }
 function setColor(c){ const t=tile(); if(!t) return; t.color=c; $("tColor").value=c; $("tColorHex").textContent=c; renderDeck(); }
 $("tColor").oninput = e => setColor(e.target.value);
 $("tLabel").oninput = e => { const t=tile(); t.label=e.target.value; renderDeck(); };
 $("tType").onchange = e => {
   const t=tile(); t.type=e.target.value; showAction(t.type);
-  t.spec = t.type==="media" ? MEDIA[0][0] : t.type==="nav" ? "fusion" : t.type==="strip" ? "scroll" : "";
+  t.spec = t.type==="media" ? MEDIA[0][0] : t.type==="nav" ? "fusion" : t.type==="strip" ? "scroll" : t.type==="lever" ? "derail" : "";
+  if(t.type==="lever") renderLever("derail");
   if(t.type==="nav") $("tNav").value="fusion";
   if(t.type==="strip") $("tStrip").value="scroll";
   if(t.type==="media"){ $("tMedia").value=t.spec; }
@@ -587,6 +596,26 @@ $("tText").oninput = e => tile().spec=e.target.value;
 $("tHost").oninput = e => tile().spec=e.target.value;
 $("tNav").onchange = e => tile().spec=e.target.value;
 $("tStrip").onchange = e => tile().spec=e.target.value;
+/* Hebel: spec = "derail" oder "Name=hoch/runter/stufen;..." (max. 4, Tasten wie bei Tastenkombination) */
+const LEVER_DERAIL = "Gas=t/g/10;Zugbremse=u/j/10;Lokbremse=i/k/10;Dyn. Bremse=o/l/10";
+function renderLever(spec){
+  const custom = spec!=="derail"; $("tLeverPreset").value = custom?"custom":"derail";
+  $("leverRows").classList.toggle("hidden", !custom); if(!custom) return;
+  const rows=(spec||"").split(";").filter(Boolean).map(r=>{ const [n,rest]=r.split("="); const [u,d,st]=(rest||"").split("/"); return {n:n||"",u:u||"",d:d||"",st:st||"10"}; });
+  while(rows.length<4) rows.push({n:"",u:"",d:"",st:"10"});
+  $("leverRows").innerHTML = rows.slice(0,4).map((r,i)=>`<div class="grid2" style="grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;margin-top:6px">
+    <input data-l="${i}" data-f="n" maxlength="15" placeholder="Name (leer = aus)" value="${r.n.replace(/"/g,"")}">
+    <input data-l="${i}" data-f="u" maxlength="12" placeholder="hoch" value="${r.u}">
+    <input data-l="${i}" data-f="d" maxlength="12" placeholder="runter" value="${r.d}">
+    <input data-l="${i}" data-f="st" type="number" min="1" max="50" placeholder="Stufen" value="${r.st}"></div>`).join("");
+  $("leverRows").querySelectorAll("input").forEach(el=>el.oninput=leverChanged);
+}
+function leverChanged(){
+  const g=(i,f)=>$("leverRows").querySelector(`[data-l="${i}"][data-f="${f}"]`).value.trim();
+  const parts=[]; for(let i=0;i<4;i++){ const n=g(i,"n").replace(/[=;\/]/g,""); if(!n) continue; const st=Math.min(50,Math.max(1,parseInt(g(i,"st"))||10)); parts.push(`${n}=${g(i,"u").toLowerCase()}/${g(i,"d").toLowerCase()}/${st}`); }
+  tile().spec = parts.join(";").slice(0,95);
+}
+$("tLeverPreset").onchange = e => { const t=tile(); t.spec = e.target.value==="derail" ? "derail" : LEVER_DERAIL; renderLever(t.spec); };
 $("tLive").onchange = e => { tile().live=e.target.value; };
 $("tPreset").onchange = e => {
   const v=e.target.value; if(!v) return; const [label,color,type,spec,emoji,live]=v.split("|"); const t=tile();

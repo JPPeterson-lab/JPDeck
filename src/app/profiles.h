@@ -65,6 +65,7 @@ struct DeckNavSettings {
   uint8_t invZoom;     // 1 = Zoomrichtung umkehren
   uint8_t stripSens;   // Empfindlichkeit der Streifen-Seiten in Zehnteln (5..40)
   uint8_t stripInv;    // 1 = Richtung der Streifen-Seiten umkehren
+  uint8_t leverTempo;  // Hebel-Seite: 0 = schnell, 1 = normal, 2 = langsam (Haltezeit und Abstand der Tastendruecke)
 };
 DeckNavSettings profilesNav();
 

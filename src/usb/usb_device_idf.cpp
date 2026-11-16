@@ -121,7 +121,10 @@ size_t DeckSerialIdf::print(const char* s)
 
 // ── Maus und gehaltene Modifier (nicht blockierend) ───────────────────────────
 // Der LVGL-Task legt Berichte nur in eine Warteschlange; ein eigener Task wartet auf den USB-Endpunkt und sendet sie der Reihe nach.
-struct HidMsg { uint8_t kind; uint8_t a; int8_t x, y, w, h; };   // kind 0 = Maus (a = Tasten), 1 = Tastatur-Modifier (a = Modifier), 2 = Taste antippen (a = Modifier, x = Tastencode)
+// kind 0 = Maus (a = Tasten), 1 = Tastatur-Modifier (a = Modifier), 2 = Taste antippen (a = Modifier, x = Tastencode),
+// 3 = Taste mit eigener Haltezeit (a = Modifier, code = Tastencode oder 0x100|Zeichen laut Layout, hold = ms)
+struct HidMsg { uint8_t kind; uint8_t a; int8_t x, y, w, h; uint16_t code; uint8_t hold; };
+static bool layoutKey(uint8_t c, uint8_t& mod, uint8_t& code);
 static QueueHandle_t s_hidQ = nullptr;
 
 static void hidTask(void*)
@@ -136,9 +139,14 @@ static void hidTask(void*)
     if (m.kind == 0) tud_hid_mouse_report(REPORT_ID_MOUSE, m.a, m.x, m.y, m.w, m.h);
     else if (m.kind == 1) { uint8_t none[6] = {0}; tud_hid_keyboard_report(REPORT_ID_KEYBOARD, m.a, none); }
     else {
-      uint8_t kc[6] = { (uint8_t)m.x, 0, 0, 0, 0, 0 };
-      tud_hid_keyboard_report(REPORT_ID_KEYBOARD, m.a, kc);
-      vTaskDelay(pdMS_TO_TICKS(12));                              // kurz halten, damit das Programm die Taste sicher sieht
+      uint8_t mod = m.a, code = (uint8_t)m.x;
+      if (m.kind == 3) {
+        if (m.code & 0x100) { if (!layoutKey((uint8_t)(m.code & 0xFF), mod, code)) continue; }
+        else code = (uint8_t)m.code;
+      }
+      uint8_t kc[6] = { code, 0, 0, 0, 0, 0 };
+      tud_hid_keyboard_report(REPORT_ID_KEYBOARD, mod, kc);
+      vTaskDelay(pdMS_TO_TICKS(m.kind == 3 ? m.hold : 12));       // kurz halten, damit das Programm die Taste sicher sieht
       tries = 0;
       while (!tud_hid_ready() && tries++ < 50) vTaskDelay(1);
       uint8_t none[6] = {0};
@@ -172,6 +180,14 @@ void usbKeyTapAsync(uint8_t code, uint8_t mods)
 {
   if (!s_hidQ) return;
   const HidMsg m = { 2, mods, (int8_t)code, 0, 0, 0 };
+  xQueueSend(s_hidQ, &m, 0);
+}
+
+void usbKeyTapHeld(uint16_t key, uint8_t mods, uint8_t holdMs)
+{
+  if (!s_hidQ) return;
+  HidMsg m = {};
+  m.kind = 3; m.a = mods; m.code = key; m.hold = holdMs ? holdMs : 12;
   xQueueSend(s_hidQ, &m, 0);
 }
 

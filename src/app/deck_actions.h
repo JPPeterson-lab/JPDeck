@@ -13,7 +13,8 @@ enum DeckActionType : uint8_t {
   ACT_RUN,        // Programm/Datei/Link starten: Win+R, Text tippen, Enter. spec z. B. "notepad" oder "C:\\Programme\\x.exe"
   ACT_NAV,        // 3D-Navigation oeffnen (Touch-Flaeche wie eine Space Mouse); spec = Programm (fusion, shapr3d, bambu, blender) oder leer. Die UI behandelt sie selbst
   ACT_STRIP,      // Streifen-Seite oeffnen (Scrollrad / Zeitleiste auf der Touch-Flaeche); spec = scroll, hscroll, timeline, zoom. Die UI behandelt sie selbst
-  ACT_LAST = ACT_STRIP
+  ACT_LEVER,      // Hebel-Seite (Zugsimulator): grosse Schieberegler, die als Achse wirken und Tastendruecke senden; spec = Vorlage (derail) oder eigene Hebel. Die UI behandelt sie selbst
+  ACT_LAST = ACT_LEVER
 };
 
 #define DECK_SPEC_MAX 96
@@ -22,5 +23,8 @@ void deckActionsInit();                                           // Task + Wart
 bool deckActionRun(DeckActionType type, const char* spec);        // nicht blockierend; false = Queue voll
 bool deckActionValid(DeckActionType type, const char* spec);      // Syntaxpruefung (z. B. fuer Profil-Import)
 
-const char*    deckActionTypeName(DeckActionType t);              // "none" | "media" | "keys" | "text" | "host" | "run" | "nav" | "strip"
+const char*    deckActionTypeName(DeckActionType t);              // "none" | "media" | "keys" | "text" | "host" | "run" | "nav" | "strip" | "lever"
 DeckActionType deckActionTypeFromName(const char* name);          // unbekannt -> ACT_NONE
+
+// Eine einzelne Taste oder Kombination ("t", "shift+f2") in Modifier und Taste zerlegen (Taste wie bei usbKeyChord).
+bool deckParseKey(const char* spec, size_t len, uint8_t& mods, uint16_t& key);

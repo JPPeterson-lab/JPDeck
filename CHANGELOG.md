@@ -2,6 +2,15 @@
 
 *[English version](CHANGELOG.en.md)*
 
+## v0.10.0 (2026-11-16)
+
+### Neu
+- **Hebel-Seite für Zugsimulatoren** (neuer Kacheltyp `lever`): bis zu vier große senkrechte Schieberegler (Fahrhebel, Bremsen), die sich wie Achsen anfühlen und mit mehreren Fingern gleichzeitig bewegt werden können. Das Spiel kennt die Hebel nur als Tasten (je Druck eine Stufe); das JPDeck merkt sich die Stellung im Spiel und schickt beim Schieben so viele Tastendrücke, bis sie zum Regler passt. Greifen springt nicht, nur Ziehen zählt; beim Loslassen rastet der Regler auf die nächste Stufe ein
+- Vorlage **Derail Valley**: Gas T/G, Zugbremse U/J, Lokbremse I/K, Dynamische Bremse O/L, je 10 Stufen. Eigene Hebel im Editor: Name, Taste hoch, Taste runter, Stufen (1–50)
+- **Abgleich am Anschlag:** Ganz auf 0 oder 100 % geschoben, schickt das JPDeck drei Drücke mehr, damit der Hebel im Spiel sicher am Ende steht. **„Alle auf 0“** fährt jeden Hebel vom oberen Ende ganz nach unten (vor der Fahrt). Eine gelbe Marke zeigt, wo der Hebel im Spiel gerade steht, solange er hinterherläuft
+- **Tempo** der Tastendrücke umschaltbar (schnell 20/20 ms, normal 35/35 ms, langsam 60/60 ms Halten/Pause), falls das Spiel Drücke verschluckt; wird gespeichert
+- USB: `usbKeyTapHeld` (Taste mit eigener Haltezeit, nicht blockierend)
+
 ## v0.9.2 (2026-11-03)
 
 ### Geändert

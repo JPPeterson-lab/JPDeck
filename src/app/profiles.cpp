@@ -230,7 +230,7 @@ static uint8_t  s_brightness = DECK_BRIGHTNESS_DEFAULT;   // Helligkeit des Gera
 static bool     s_autoSwitch = false;
 static bool     s_hostActions = false;
 static char     s_quick[DECK_QUICK_COUNT][24] = {};   // Profil-IDs der Schnellwahl-Tasten P1..P5
-static DeckNavSettings s_nav = { 0, 0, 15, 0, 10, 0 };
+static DeckNavSettings s_nav = { 0, 0, 15, 0, 10, 0, 1 };
 static DeckIdleSettings s_idle = { 0, 10 };
 static bool     s_cfgDirty = false;
 static uint32_t s_cfgT = 0;
@@ -260,7 +260,7 @@ void profilesTick()
   JsonObject nv = doc["nav"].to<JsonObject>();
   JsonObject id = doc["idle"].to<JsonObject>();
   id["sec"] = s_idle.sec; id["dim"] = s_idle.dim;
-  nv["preset"] = s_nav.preset; nv["mode"] = s_nav.mode; nv["sens"] = s_nav.sens; nv["invzoom"] = s_nav.invZoom; nv["ssens"] = s_nav.stripSens; nv["sinv"] = s_nav.stripInv;
+  nv["preset"] = s_nav.preset; nv["mode"] = s_nav.mode; nv["sens"] = s_nav.sens; nv["invzoom"] = s_nav.invZoom; nv["ssens"] = s_nav.stripSens; nv["sinv"] = s_nav.stripInv; nv["ltempo"] = s_nav.leverTempo;
   File f = LittleFS.open(DECK_CONFIG_FILE, "w");
   if (f) { serializeJson(doc, f); f.close(); }
   logDiag("[Flash] Auswahl '%s' geschrieben, %lu ms", s_list[s_active].id, (unsigned long)(millis() - t0));
@@ -318,6 +318,7 @@ bool profilesInit()
       s_nav.invZoom = (doc["nav"]["invzoom"] | 0) ? 1 : 0;
       s_nav.stripSens = constrain((int)(doc["nav"]["ssens"] | 10), 5, 40);
       s_nav.stripInv  = (doc["nav"]["sinv"] | 0) ? 1 : 0;
+      s_nav.leverTempo = constrain((int)(doc["nav"]["ltempo"] | 1), 0, 2);
       const char* a = doc["active"] | "";
       for (int i = 0; i < s_count; i++) if (strcmp(s_list[i].id, a) == 0) s_active = i;
     }
@@ -349,6 +350,7 @@ void profilesSetNav(const DeckNavSettings& s)
   s_nav = s;
   s_nav.sens = constrain((int)s_nav.sens, 5, 40);
   s_nav.stripSens = constrain((int)s_nav.stripSens, 5, 40);
+  s_nav.leverTempo = constrain((int)s_nav.leverTempo, 0, 2);
   saveConfig();
 }
 

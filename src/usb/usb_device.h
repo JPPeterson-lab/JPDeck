@@ -41,3 +41,6 @@ void usbMouseSend(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel, int8_t hw
 void usbKeyboardMods(uint8_t mods);
 //   Taste kurz antippen (HID-Tastencode, optional mit Modifier), nicht blockierend; fuer Schritt-Gesten (Zeitleiste, Rollen)
 void usbKeyTapAsync(uint8_t code, uint8_t mods = 0);
+//   Taste mit eigener Haltezeit antippen, nicht blockierend; key wie bei usbKeyChord (HID-Code oder 0x100|Zeichen).
+//   Fuer Spiele, die pro Bild abfragen und einen 12-ms-Tipp sonst verpassen koennen (Hebel-Seite).
+void usbKeyTapHeld(uint16_t key, uint8_t mods, uint8_t holdMs);

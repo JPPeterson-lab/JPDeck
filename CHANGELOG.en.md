@@ -2,6 +2,15 @@
 
 *[Deutsche Version](CHANGELOG.md)*
 
+## v0.10.0 (2026-11-16)
+
+### New
+- **Lever page for train simulators** (new tile type `lever`): up to four large vertical sliders (throttle, brakes) that feel like axes and can be moved with several fingers at once. The game only knows the levers as keys (one notch per press); the JPDeck remembers the in-game position and, while you slide, sends key presses until it matches the slider. Grabbing does not jump, only dragging counts; on release the slider snaps to the nearest notch
+- Preset **Derail Valley**: throttle T/G, train brake U/J, independent brake I/K, dynamic brake O/L, 10 notches each. Custom levers in the editor: name, key up, key down, notches (1–50)
+- **End-stop resync:** moved fully to 0 or 100 %, the JPDeck sends three extra presses so the in-game lever surely sits at the end. **"Alle auf 0"** runs every lever from the top end fully down (before a run). A yellow mark shows where the in-game lever is while it catches up
+- **Tempo** of the key presses switchable (fast 20/20 ms, normal 35/35 ms, slow 60/60 ms hold/pause) in case the game drops presses; saved
+- USB: `usbKeyTapHeld` (key with its own hold time, non-blocking)
+
 ## v0.9.2 (2026-11-03)
 
 ### Changed

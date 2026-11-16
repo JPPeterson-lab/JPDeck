@@ -9,6 +9,7 @@
 #include "../usb/usb_cdc.h"
 #include "nav_pad.h"
 #include "strip_pad.h"
+#include "lever_pad.h"
 // HID-Verbrauchercodes (Consumer Page), dieselben Werte wie in USBHIDConsumerControl.h
 #define CONSUMER_CONTROL_VOLUME_INCREMENT 0x00E9
 #define CONSUMER_CONTROL_VOLUME_DECREMENT 0x00EA
@@ -92,8 +93,24 @@ static uint8_t parseKeys(const char* spec, uint16_t* out, uint8_t maxN)
   return n;
 }
 
+bool deckParseKey(const char* spec, size_t len, uint8_t& mods, uint16_t& key)
+{
+  char buf[24];
+  if (!spec || !len || len >= sizeof(buf)) return false;
+  memcpy(buf, spec, len); buf[len] = 0;
+  uint16_t k[8];
+  const uint8_t n = parseKeys(buf, k, 8);
+  mods = 0; key = 0;
+  for (uint8_t i = 0; i < n; i++) {
+    if (k[i] >= 0xE0 && k[i] < 0xE8) mods |= (uint8_t)(1u << (k[i] - 0xE0));
+    else if (!key) key = k[i];
+    else return false;                             // nur eine Taste plus Modifier
+  }
+  return key != 0;
+}
+
 // ── Namen <-> Typ ─────────────────────────────────────────────────────────────
-static const char* const TYPE_NAMES[] = { "none", "media", "keys", "text", "host", "run", "nav", "strip" };
+static const char* const TYPE_NAMES[] = { "none", "media", "keys", "text", "host", "run", "nav", "strip", "lever" };
 
 const char* deckActionTypeName(DeckActionType t) { return t <= ACT_LAST ? TYPE_NAMES[t] : "none"; }
 
@@ -115,6 +132,7 @@ bool deckActionValid(DeckActionType type, const char* spec)
     case ACT_RUN:   return spec && *spec;
     case ACT_NAV:   return navPadPresetValid(spec);
     case ACT_STRIP: return stripPadModeValid(spec);
+    case ACT_LEVER: return leverPadSpecValid(spec);
   }
   return false;
 }
@@ -199,7 +217,7 @@ void deckActionsInit()
 
 bool deckActionRun(DeckActionType type, const char* spec)
 {
-  if (type == ACT_NONE || type == ACT_NAV || type == ACT_STRIP || !s_queue) return true;   // ACT_NAV oeffnet die UI selbst (deck_ui.cpp), nichts an den PC
+  if (type == ACT_NONE || type == ACT_NAV || type == ACT_STRIP || type == ACT_LEVER || !s_queue) return true;   // ACT_NAV oeffnet die UI selbst (deck_ui.cpp), nichts an den PC
   Job j;
   j.type = type;
   j.tEnq = esp_timer_get_time();
