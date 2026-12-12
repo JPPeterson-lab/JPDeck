@@ -324,3 +324,6 @@ See [CREDITS.md](CREDITS.md). GUI: [LVGL](https://lvgl.io). UI design: [PicoPixe
 
 ## 📄 License
 [MIT](LICENSE). Individual third-party files keep their licence (Waveshare/Espressif drivers: Apache-2.0, keyboard layouts: LGPL-2.1), see [NOTICE](NOTICE), [CREDITS.md](CREDITS.md) and `LICENSES/`.
+
+## 🌦️ Weitere Projekte / More projects
+Pollenflug, Biowetter und Frost für deinen Ort als Webseite / pollen, bio-weather and frost for places in Germany (German): [draussenwetter.de](https://draussenwetter.de/)
